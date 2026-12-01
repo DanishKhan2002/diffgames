@@ -5,17 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "diffgames"
 version = "0.1.0"
-description = "Gradient-based optimization for continuous differentiable games in PyTorch"
+description = "Gradient-based optimization algorithms for continuous two-player zero-sum differentiable games in PyTorch."
 readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Danish Khan" }]
 requires-python = ">=3.9"
-dependencies = [
-    "torch>=2.0.0",
-    "numpy>=1.24.0",
-]
+dependencies = ["torch>=2.0"]
 
-[project.optional-dependencies]
-dev = ["pytest>=7.0.0"]
-viz = ["matplotlib>=3.7.0"]
+[project.urls]
+Homepage = "https://github.com/DanishKhan2002/diffgames"
+Repository = "https://github.com/DanishKhan2002/diffgames"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -21,12 +21,19 @@ Available in `diffgames.games`:
 
 ## Installation
 
+Install from PyPI:
+
 ```bash
-git clone https://github.com/DanishKhan2002/diffgames.git
+pip install diffgames
+```
+
+Or install from source for development:
+
+```bash
+git clone [https://github.com/DanishKhan2002/diffgames.git](https://github.com/DanishKhan2002/diffgames.git)
 cd diffgames
 pip install -e .
 ```
-
 ## Quick Start
 
 ```python
