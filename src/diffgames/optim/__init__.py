@@ -5,8 +5,9 @@ Created on Sun Nov 29 21:04:09 2026
 
 @author: danish
 """
+from .consensus import ConsensusOptimization
 from .extragradient import Extragradient
 from .gda import SimGDA
 from .ogda import OGDA
 
-__all__ = ["SimGDA", "Extragradient", "OGDA"]
+__all__ = ["SimGDA", "Extragradient", "OGDA", "ConsensusOptimization"]
