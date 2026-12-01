@@ -1,9 +1,10 @@
 import matplotlib.pyplot as plt
 import torch
 from diffgames import Extragradient, OGDA, SimGDA
+from diffgames.games import BilinearGame
 
 
-def run_trajectory(optimizer_cls, steps=60, lr=0.2):
+def run_trajectory(game, optimizer_cls, steps=60, lr=0.2):
     x = torch.tensor([1.0], requires_grad=True)
     y = torch.tensor([1.0], requires_grad=True)
     opt = optimizer_cls([x], [y], lr=lr)
@@ -13,12 +14,12 @@ def run_trajectory(optimizer_cls, steps=60, lr=0.2):
 
     for _ in range(steps):
         opt.zero_grad()
-        (x * y).backward()
+        game(x, y).backward()
 
         if hasattr(opt, "extrapolation"):
             opt.extrapolation()
             opt.zero_grad()
-            (x * y).backward()
+            game(x, y).backward()
 
         opt.step()
 
@@ -28,9 +29,10 @@ def run_trajectory(optimizer_cls, steps=60, lr=0.2):
     return xs, ys
 
 
-gda_x, gda_y = run_trajectory(SimGDA, steps=40, lr=0.2)
-eg_x, eg_y = run_trajectory(Extragradient, steps=100, lr=0.2)
-ogda_x, ogda_y = run_trajectory(OGDA, steps=100, lr=0.2)
+game = BilinearGame()
+gda_x, gda_y = run_trajectory(game, SimGDA, steps=40, lr=0.2)
+eg_x, eg_y = run_trajectory(game, Extragradient, steps=100, lr=0.2)
+ogda_x, ogda_y = run_trajectory(game, OGDA, steps=100, lr=0.2)
 
 plt.figure(figsize=(7, 7))
 plt.plot(gda_x, gda_y, label="SimGDA", color="crimson", alpha=0.8)
