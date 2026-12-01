@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Mon Nov 30 23:21:11 2026
-
-@author: danish
-"""
-
+import math
 import torch
-from diffgames.games import BilinearGame, QuadraticGame
+from diffgames.games import (
+    ZeroSumGame,
+    BilinearGame,
+    QuadraticGame,
+    DiracGAN,
+    Forsaken,
+)
 
 
 def test_bilinear_game_1d():
@@ -27,3 +26,52 @@ def test_quadratic_game_equilibrium_gradient_is_zero():
 
     assert torch.isclose(x.grad, torch.tensor([0.0]))
     assert torch.isclose(y.grad, torch.tensor([0.0]))
+
+
+def test_dirac_gan_equilibrium():
+    game = DiracGAN()
+    assert isinstance(game, ZeroSumGame)
+
+    x = torch.tensor([0.0], requires_grad=True)
+    y = torch.tensor([0.0], requires_grad=True)
+
+    loss = game(x, y)
+    assert torch.allclose(loss, torch.tensor(-2.0 * math.log(2.0)), atol=1e-6)
+
+    loss.backward()
+    assert torch.allclose(x.grad, torch.zeros_like(x), atol=1e-6)
+    assert torch.allclose(y.grad, torch.zeros_like(y), atol=1e-6)
+
+
+def test_dirac_gan_nonzero_grad_away_from_equilibrium():
+    game = DiracGAN()
+    x = torch.tensor([1.0], requires_grad=True)
+    y = torch.tensor([1.0], requires_grad=True)
+
+    game(x, y).backward()
+    assert x.grad.abs().item() > 0.1
+    assert y.grad.abs().item() > 0.1
+
+
+def test_forsaken_equilibrium():
+    game = Forsaken()
+    assert isinstance(game, ZeroSumGame)
+
+    x = torch.tensor([0.07803], requires_grad=True)
+    y = torch.tensor([0.41193], requires_grad=True)
+
+    loss = game(x, y)
+    loss.backward()
+
+    assert x.grad.abs().item() < 1e-4
+    assert y.grad.abs().item() < 1e-4
+
+
+def test_forsaken_origin_gradients():
+    game = Forsaken()
+    x = torch.tensor([0.0], requires_grad=True)
+    y = torch.tensor([0.0], requires_grad=True)
+
+    game(x, y).backward()
+    assert torch.allclose(x.grad, torch.tensor([-0.45]), atol=1e-6)
+    assert torch.allclose(y.grad, torch.tensor([0.0]), atol=1e-6)
