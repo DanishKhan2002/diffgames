@@ -1,6 +1,11 @@
 # diffgames
 
-Gradient-based optimization algorithms for continuous two-player zero-sum differentiable games ($\min_x \max_y f(x, y)$) in PyTorch.
+[![Tests](https://github.com/DanishKhan2002/diffgames/actions/workflows/tests.yml/badge.svg)](https://github.com/DanishKhan2002/diffgames/actions/workflows/tests.yml)
+[![PyPI version](https://img.shields.io/pypi/v/diffgames.svg)](https://pypi.org/project/diffgames/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Gradient-based optimization algorithms for continuous two-player zero-sum differentiable games (`min_x max_y f(x, y)`) in PyTorch.
+
 
 ![Phase Portrait](phase_portrait.png)
 
