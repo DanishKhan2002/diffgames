@@ -6,88 +6,70 @@
 
 Gradient-based optimization algorithms for continuous two-player zero-sum differentiable games (`min_x max_y f(x, y)`) in PyTorch.
 
-
-![Phase Portrait](phase_portrait.png)
-
-## Implemented Algorithms
-
-| Algorithm | Class | Order | Gradient Evals / Step | Bilinear Convergence | Reference |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| Simultaneous GDA | `SimGDA` | 1st | 1 | Diverges | — |
-| Extragradient | `Extragradient` | 1st | 2 | Converges | Korpelevich (1976) |
-| Optimistic GDA | `OGDA` | 1st | 1 | Converges | Daskalakis et al. (2018) |
-| Consensus Optimization | `ConsensusOptimization` | 2nd | 1 (+ JVP) | Converges | Mescheder et al. (2017) |
-
-## Benchmark Games
-
-Available in `diffgames.games`:
-- `BilinearGame`: $f(x, y) = x^\top A y$
-- `QuadraticGame`: $f(x, y) = \frac{\mu}{2}\Vert{}x\Vert{}^2 + x^\top A y - \frac{\mu}{2}\Vert{}y\Vert{}^2$
-
 ## Installation
-
-Install from PyPI:
 
 ```bash
 pip install diffgames
 ```
 
-Or install from source for development:
+## Implemented Optimizers
 
-```bash
-git clone [https://github.com/DanishKhan2002/diffgames.git](https://github.com/DanishKhan2002/diffgames.git)
-cd diffgames
-pip install -e .
-```
+Available in `diffgames.optim`:
+
+**First-order methods:**
+- `SimGDA`: Simultaneous Gradient Descent-Ascent
+- `Extragradient`: Korpelevich Extragradient (EG)
+- `OGDA`: Optimistic Gradient Descent-Ascent
+
+**Second-order methods:**
+- `ConsensusOptimization`: Consensus Optimization (Mescheder et al., 2017)
+- `SGA`: Symplectic Gradient Adjustment (Balduzzi et al., 2018)
+- `HamiltonianGD`: Hamiltonian Gradient Descent (Balduzzi et al., 2018; Abernethy et al., 2021)
+
+## Benchmark Games
+
+Available in `diffgames.games`:
+- `BilinearGame`: `f(x, y) = x^T A y`
+- `QuadraticGame`: `f(x, y) = (mu / 2) ||x||^2 + x^T A y - (mu / 2) ||y||^2`
+- `DiracGAN`: `f(x, y) = -softplus(x^T y) - log(2)` (Mescheder et al., 2018)
+- `Forsaken`: non-convex-non-concave 2D game with a spurious attracting limit cycle (Hsieh et al., 2021)
+
 ## Quick Start
 
 ```python
 import torch
-from diffgames import OGDA
-from diffgames.games import BilinearGame
+from diffgames.games import DiracGAN
+from diffgames.optim import SGA
 
-game = BilinearGame()
+game = DiracGAN()
 x = torch.tensor([1.0], requires_grad=True)
 y = torch.tensor([1.0], requires_grad=True)
 
-opt = OGDA([x], [y], lr=0.2)
+opt = SGA([x], [y], lr=0.2, lam=0.5)
 
-for _ in range(100):
-    opt.zero_grad()
-    loss = game(x, y)
-    loss.backward()
-    opt.step()
+for _ in range(200):
+    opt.step(game(x, y))
 
-print(f"x={x.item():.4f}, y={y.item():.4f}")
+print(x.item(), y.item())
 ```
 
-For second-order methods (`ConsensusOptimization`), pass the scalar loss directly to `step()`:
+## Benchmarks
 
-```python
-from diffgames import ConsensusOptimization
+Final Euclidean distance to the Nash equilibrium (`python examples/benchmark_all.py`):
 
-opt = ConsensusOptimization([x], [y], lr=0.2, gamma=0.5)
-for _ in range(100):
-    loss = game(x, y)
-    opt.step(loss)
-```
+| Optimizer | BilinearGame | QuadraticGame (mu=0.5) | DiracGAN | Forsaken |
+|---|---|---|---|---|
+| SimGDA | 4.91e+00 | 1.51e-05 | 2.87e+00 | 1.10e+00 |
+| Extragradient | 4.08e-01 | 1.64e-06 | 3.27e-01 | 1.40e+00 |
+| OGDA | 4.02e-01 | 1.66e-06 | 3.20e-01 | 1.40e+00 |
+| Consensus | 1.51e-05 | 7.54e-13 | 3.40e-03 | 5.04e-06 |
+| SGA | 1.51e-05 | 1.22e-11 | 3.37e-03 | 5.94e-06 |
+| HamiltonianGD | 5.14e-12 | 4.49e-15 | 1.57e-07 | 1.93e-05 |
 
-## Tests and Examples
+![Phase Portraits](https://raw.githubusercontent.com/DanishKhan2002/diffgames/main/assets/phase_portraits.png)
 
-Run the test suite:
+![Convergence Curves](https://raw.githubusercontent.com/DanishKhan2002/diffgames/main/assets/convergence.png)
 
-```bash
-pytest
-```
+## License
 
-Regenerate the phase portrait:
-
-```bash
-python examples/phase_portrait.py
-```
-
-## References
-
-- G. M. Korpelevich, *The extragradient method for finding saddle points and other problems*, Ekonomika i Matematicheskie Metody, 1976.
-- L. Mescheder, S. Nowozin, A. Geiger, *The Numerics of GANs*, NeurIPS 2017.
-- C. Daskalakis, A. Ilyas, V. Syrgkanis, H. Zeng, *Training GANs with Optimism*, ICLR 2018.
+MIT License. See [LICENSE](LICENSE) for details.
