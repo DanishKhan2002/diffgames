@@ -6,28 +6,29 @@ Created on Sun Nov 29 21:25:56 2026
 @author: danish
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable
 import torch
+from torch import Tensor
+
+from .base import GameOptimizer
 
 
-class SimGDA:
+class SimGDA(GameOptimizer):
     """Simultaneous Gradient Descent-Ascent for min_x max_y f(x, y)."""
 
-    def __init__(self, params_x, params_y, lr: float = 1e-2):
-        self.params_x = list(params_x)
-        self.params_y = list(params_y)
-        self.lr = lr
+    def step(self, closure: Callable[[], Tensor]) -> Tensor:
+        loss = self._eval_closure(closure)
+        grads_x, grads_y = self._compute_grads(loss, create_graph=False)
 
-    def zero_grad(self):
-        for p in self.params_x + self.params_y:
-            if p.grad is not None:
-                p.grad.zero_()
+        with torch.no_grad():
+            for p, g in zip(self.params_x, grads_x):
+                if g is not None:
+                    p.add_(g, alpha=-self.lr)
 
-    @torch.no_grad()
-    def step(self):
-        for p in self.params_x:
-            if p.grad is not None:
-                p.add_(p.grad, alpha=-self.lr)
+            for p, g in zip(self.params_y, grads_y):
+                if g is not None:
+                    p.add_(g, alpha=self.lr)
 
-        for p in self.params_y:
-            if p.grad is not None:
-                p.add_(p.grad, alpha=self.lr)
+        return loss.detach()

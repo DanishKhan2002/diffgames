@@ -1,14 +1,5 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Tue Dec  1 22:42:44 2026
-
-@author: danish
-"""
-
 import torch
-from diffgames.games import BilinearGame, QuadraticGame, DiracGAN
-from diffgames.optim import SGA, HamiltonianGD
+from diffgames import BilinearGame, DiracGAN, HamiltonianGD, QuadraticGame, SGA
 
 
 def test_sga_converges_on_bilinear():
@@ -18,7 +9,7 @@ def test_sga_converges_on_bilinear():
     opt = SGA([x], [y], lr=0.1, lam=1.0)
 
     for _ in range(100):
-        opt.step(game(x, y))
+        opt.step(lambda: game(x, y))
 
     assert x.abs().item() < 1e-2
     assert y.abs().item() < 1e-2
@@ -31,7 +22,7 @@ def test_sga_converges_on_quadratic():
     opt = SGA([x], [y], lr=0.1, lam=1.0)
 
     for _ in range(100):
-        opt.step(game(x, y))
+        opt.step(lambda: game(x, y))
 
     assert x.abs().item() < 1e-2
     assert y.abs().item() < 1e-2
@@ -44,7 +35,7 @@ def test_sga_converges_on_dirac_gan():
     opt = SGA([x], [y], lr=0.2, lam=1.0)
 
     for _ in range(200):
-        opt.step(game(x, y))
+        opt.step(lambda: game(x, y))
 
     assert x.abs().item() < 0.05
     assert y.abs().item() < 0.05
@@ -56,8 +47,7 @@ def test_sga_handles_decoupled_game():
     opt = SGA([x], [y], lr=0.1, lam=0.5)
 
     for _ in range(50):
-        loss = 0.5 * x.pow(2).sum() - 0.5 * y.pow(2).sum()
-        opt.step(loss)
+        opt.step(lambda: 0.5 * x.pow(2).sum() - 0.5 * y.pow(2).sum())
 
     assert x.abs().item() < 0.05
     assert y.abs().item() < 0.05
@@ -70,7 +60,7 @@ def test_hamiltonian_converges_on_bilinear():
     opt = HamiltonianGD([x], [y], lr=0.1)
 
     for _ in range(100):
-        opt.step(game(x, y))
+        opt.step(lambda: game(x, y))
 
     assert x.abs().item() < 1e-3
     assert y.abs().item() < 1e-3
@@ -83,7 +73,7 @@ def test_hamiltonian_converges_on_dirac_gan():
     opt = HamiltonianGD([x], [y], lr=0.2)
 
     for _ in range(200):
-        opt.step(game(x, y))
+        opt.step(lambda: game(x, y))
 
     assert x.abs().item() < 0.05
     assert y.abs().item() < 0.05

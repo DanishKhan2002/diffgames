@@ -17,8 +17,7 @@ def test_consensus_converges_on_bilinear():
     opt = ConsensusOptimization([x], [y], lr=0.2, gamma=0.5)
 
     for _ in range(100):
-        loss = game(x, y)
-        opt.step(loss)
-
+        opt.step(lambda: game(x, y))
+        
     dist = torch.sqrt(x**2 + y**2).item()
     assert dist < 1e-2

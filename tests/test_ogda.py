@@ -16,9 +16,7 @@ def test_ogda_converges_on_bilinear():
     opt = OGDA([x], [y], lr=0.2)
 
     for _ in range(100):
-        opt.zero_grad()
-        (x * y).backward()
-        opt.step()
+        opt.step(lambda: x * y)
 
     dist = torch.sqrt(x**2 + y**2).item()
     assert dist < 0.25

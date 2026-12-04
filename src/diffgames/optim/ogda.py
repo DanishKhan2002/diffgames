@@ -6,42 +6,55 @@ Created on Mon Nov 30 22:48:55 2026
 @author: danish
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
 import torch
+from torch import Tensor
+
+from .base import GameOptimizer
 
 
-class OGDA:
+class OGDA(GameOptimizer):
     """Optimistic Gradient Descent-Ascent for min_x max_y f(x, y)."""
 
-    def __init__(self, params_x, params_y, lr: float = 1e-2):
-        self.params_x = list(params_x)
-        self.params_y = list(params_y)
-        self.lr = lr
-        self._prev_grad_x = [None] * len(self.params_x)
-        self._prev_grad_y = [None] * len(self.params_y)
+    def __init__(
+        self,
+        params_x: Iterable[Tensor],
+        params_y: Iterable[Tensor],
+        lr: float = 1e-2,
+    ) -> None:
+        super().__init__(params_x, params_y, lr=lr)
+        self._prev_grad_x: list[Tensor | None] = [None] * len(self.params_x)
+        self._prev_grad_y: list[Tensor | None] = [None] * len(self.params_y)
 
-    def zero_grad(self):
-        for p in self.params_x + self.params_y:
-            if p.grad is not None:
-                p.grad.zero_()
+    def step(self, closure: Callable[[], Tensor]) -> Tensor:
+        loss = self._eval_closure(closure)
+        grads_x, grads_y = self._compute_grads(loss, create_graph=False)
 
-    @torch.no_grad()
-    def step(self):
-        for i, p in enumerate(self.params_x):
-            if p.grad is None:
-                continue
-            if self._prev_grad_x[i] is None:
-                p.add_(p.grad, alpha=-self.lr)
-            else:
-                p.add_(p.grad, alpha=-2.0 * self.lr)
-                p.add_(self._prev_grad_x[i], alpha=self.lr)
-            self._prev_grad_x[i] = p.grad.clone()
+        with torch.no_grad():
+            for i, (p, g) in enumerate(zip(self.params_x, grads_x)):
+                if g is None:
+                    self._prev_grad_x[i] = None
+                    continue
+                prev = self._prev_grad_x[i]
+                if prev is None:
+                    p.add_(g, alpha=-self.lr)
+                else:
+                    p.add_(g, alpha=-2.0 * self.lr)
+                    p.add_(prev, alpha=self.lr)
+                self._prev_grad_x[i] = g.detach().clone()
 
-        for i, p in enumerate(self.params_y):
-            if p.grad is None:
-                continue
-            if self._prev_grad_y[i] is None:
-                p.add_(p.grad, alpha=self.lr)
-            else:
-                p.add_(p.grad, alpha=2.0 * self.lr)
-                p.add_(self._prev_grad_y[i], alpha=-self.lr)
-            self._prev_grad_y[i] = p.grad.clone()
+            for i, (p, g) in enumerate(zip(self.params_y, grads_y)):
+                if g is None:
+                    self._prev_grad_y[i] = None
+                    continue
+                prev = self._prev_grad_y[i]
+                if prev is None:
+                    p.add_(g, alpha=self.lr)
+                else:
+                    p.add_(g, alpha=2.0 * self.lr)
+                    p.add_(prev, alpha=-self.lr)
+                self._prev_grad_y[i] = g.detach().clone()
+
+        return loss.detach()

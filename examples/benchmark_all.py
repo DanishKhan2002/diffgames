@@ -1,71 +1,48 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Wed Dec  2 12:22:04 2026
-
-@author: danish
-"""
-
 from pathlib import Path
+import matplotlib.pyplot as plt
 import numpy as np
 import torch
-import matplotlib.pyplot as plt
 
-from diffgames.games import BilinearGame, QuadraticGame, DiracGAN, Forsaken
-from diffgames.optim import (
-    SimGDA,
-    Extragradient,
-    OGDA,
+from diffgames import (
+    BilinearGame,
     ConsensusOptimization,
-    SGA,
+    DiracGAN,
+    Extragradient,
+    Forsaken,
     HamiltonianGD,
+    OGDA,
+    QuadraticGame,
+    SGA,
+    SimGDA,
 )
 
-ASSETS_DIR = Path("assets")
-ASSETS_DIR.mkdir(exist_ok=True)
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+
+OPTIMIZERS = {
+    "SimGDA": (SimGDA, {}),
+    "Extragradient": (Extragradient, {}),
+    "OGDA": (OGDA, {}),
+    "Consensus": (ConsensusOptimization, {"gamma": 0.5}),
+    "SGA": (SGA, {"lam": 0.5}),
+    "HamiltonianGD": (HamiltonianGD, {}),
+}
 
 
 def run_trajectory(game, opt_name: str, x0: float, y0: float, lr: float, steps: int):
+    if opt_name not in OPTIMIZERS:
+        raise ValueError(f"Unknown optimizer: {opt_name}")
+
     x = torch.tensor([x0], dtype=torch.float32, requires_grad=True)
     y = torch.tensor([y0], dtype=torch.float32, requires_grad=True)
 
-    if opt_name == "SimGDA":
-        opt = SimGDA([x], [y], lr=lr)
-        mode = "first"
-    elif opt_name == "Extragradient":
-        opt = Extragradient([x], [y], lr=lr)
-        mode = "eg"
-    elif opt_name == "OGDA":
-        opt = OGDA([x], [y], lr=lr)
-        mode = "first"
-    elif opt_name == "Consensus":
-        opt = ConsensusOptimization([x], [y], lr=lr, gamma=0.5)
-        mode = "second"
-    elif opt_name == "SGA":
-        opt = SGA([x], [y], lr=lr, lam=0.5)
-        mode = "second"
-    elif opt_name == "HamiltonianGD":
-        opt = HamiltonianGD([x], [y], lr=lr)
-        mode = "second"
-    else:
-        raise ValueError(f"Unknown optimizer: {opt_name}")
+    opt_cls, opt_kwargs = OPTIMIZERS[opt_name]
+    opt = opt_cls([x], [y], lr=lr, **opt_kwargs)
 
     traj = [(x.item(), y.item())]
 
     for _ in range(steps):
-        if mode == "first":
-            opt.zero_grad()
-            game(x, y).backward()
-            opt.step()
-        elif mode == "eg":
-            opt.zero_grad()
-            game(x, y).backward()
-            opt.extrapolation()
-            opt.zero_grad()
-            game(x, y).backward()
-            opt.step()
-        else:
-            opt.step(game(x, y))
+        opt.step(lambda: game(x, y))
 
         xv, yv = x.item(), y.item()
         if not (np.isfinite(xv) and np.isfinite(yv)) or max(abs(xv), abs(yv)) > 10.0:
@@ -115,14 +92,7 @@ def main():
         },
     ]
 
-    optimizers = [
-        "SimGDA",
-        "Extragradient",
-        "OGDA",
-        "Consensus",
-        "SGA",
-        "HamiltonianGD",
-    ]
+    optimizer_names = list(OPTIMIZERS.keys())
 
     fig_phase, axes_phase = plt.subplots(2, 2, figsize=(11, 10))
     fig_conv, axes_conv = plt.subplots(2, 2, figsize=(11, 8))
@@ -135,7 +105,7 @@ def main():
         eq = np.array(cfg["eq"])
         results[cfg["name"]] = {}
 
-        for opt_name in optimizers:
+        for opt_name in optimizer_names:
             traj = run_trajectory(
                 cfg["game"],
                 opt_name,
@@ -172,19 +142,20 @@ def main():
     fig_phase.suptitle("Phase Portraits of Differentiable Game Optimizers", fontsize=14)
     fig_phase.tight_layout(rect=[0, 0.06, 1, 0.96])
     fig_phase.savefig(ASSETS_DIR / "phase_portraits.png", dpi=200)
+    plt.close(fig_phase)
 
     handles_c, labels_c = axes_conv[0, 0].get_legend_handles_labels()
     fig_conv.legend(handles_c, labels_c, loc="lower center", ncol=3, frameon=False)
     fig_conv.suptitle("Distance to Nash Equilibrium (Log Scale)", fontsize=14)
     fig_conv.tight_layout(rect=[0, 0.07, 1, 0.96])
     fig_conv.savefig(ASSETS_DIR / "convergence.png", dpi=200)
+    plt.close(fig_conv)
 
-    # Печатаем Markdown-таблицу результатов
     header = "| Optimizer | " + " | ".join(cfg["name"] for cfg in benchmarks) + " |"
     sep = "|---" * (len(benchmarks) + 1) + "|"
     print(header)
     print(sep)
-    for opt_name in optimizers:
+    for opt_name in optimizer_names:
         row = []
         for cfg in benchmarks:
             val = results[cfg["name"]][opt_name]
