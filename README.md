@@ -140,7 +140,7 @@ pytest -v
 
 ## Contributing & Support
 
-Bug reports, feature requests, and pull requests are welcome via [GitHub Issues](https://github.com/DanishKhan2002/diffgames/issues). Please see `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` (being added in `v0.3.0`) for guidelines.
+Bug reports, feature requests, and pull requests are welcome via [GitHub Issues](https://github.com/DanishKhan2002/diffgames/issues). Please see [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and contribution guidelines, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards.
 
 ## License
 
