@@ -45,6 +45,7 @@ docs = [
 
 [project.urls]
 Homepage = "https://github.com/DanishKhan2002/diffgames"
+Documentation = "https://danishkhan2002.github.io/diffgames/"
 Repository = "https://github.com/DanishKhan2002/diffgames"
 Issues = "https://github.com/DanishKhan2002/diffgames/issues"
 

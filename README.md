@@ -1,6 +1,7 @@
 # diffgames
 
 [![Tests](https://github.com/DanishKhan2002/diffgames/actions/workflows/tests.yml/badge.svg)](https://github.com/DanishKhan2002/diffgames/actions/workflows/tests.yml)
+[![Docs](https://github.com/DanishKhan2002/diffgames/actions/workflows/docs.yml/badge.svg)](https://danishkhan2002.github.io/diffgames/)
 [![PyPI version](https://img.shields.io/pypi/v/diffgames.svg)](https://pypi.org/project/diffgames/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -8,6 +9,7 @@ Gradient-based optimization algorithms for continuous two-player zero-sum differ
 
 Standard first-order gradient descent-ascent (`SimGDA`) often cycles or diverges in min-max optimization due to rotational dynamics. `diffgames` provides a clean, unified `step(closure)` interface for both first-order and second-order game optimizers, supporting arbitrary `torch.nn.Module` architectures, frozen parameters, and CPU/GPU devices. Second-order methods compute Jacobian-vector products via `torch.autograd.grad` in $O(N)$ memory without materializing full Jacobian matrices.
 
+**Documentation:** https://danishkhan2002.github.io/diffgames/
 ## Installation
 
 ```bash
